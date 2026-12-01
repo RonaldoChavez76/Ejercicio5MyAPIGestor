@@ -12,6 +12,20 @@ jobs:
     name: Compilar, Probar y Analizar Backend
     runs-on: ubuntu-latest
 
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MARIADB_ROOT_PASSWORD: ci_mariadb_password
+          MARIADB_DATABASE: dbgestor
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
     steps:
       - name: Descargar codigo fuente
         uses: actions/checkout@v4
@@ -36,6 +50,9 @@ jobs:
       - name: Compilar, Pruebas, JaCoCo y SonarCloud
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SPRING_DATASOURCE_URL: jdbc:mariadb://127.0.0.1:3306/dbgestor
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: ci_mariadb_password
         run: |
           mvn -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
             -Dsonar.host.url=https://sonarcloud.io \
